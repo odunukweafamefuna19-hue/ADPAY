@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<!--
+  ADPAY - the complete user and admin interface in this one file.
+  Users: https://yoursite/          Admin: https://yoursite/admin
+
+  IMPORTANT: this file needs the ADPAY server (adpay.js) beside it. Accounts,
+  balances, rewards and withdrawals are stored and checked on the server.
+  Opening this file by itself shows a message only.
+
+  TO EDIT, search for: [A] colours and design  [B] shared helpers
+  [C] user dashboard   [D] admin dashboard     [E] start-up
+  After editing, restart the server.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d0101f">
+<title>ADPAY – Watch Ads and Earn</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d0101f'/%3E%3Cpath d='M9 24 16 7l7 17h-4l-3-8-3 8z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* [A] COLOURS AND DESIGN: change the red on the next line */
+:root{--red:#d0101f;--red-d:#960b17;--red-l:#fff0f1;--ink:#1c1214;--mute:#74686a;--line:#f0e3e4;--bg:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:88px}
+a{color:var(--red);text-decoration:none;font-weight:600}
+header.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:.5px;color:var(--ink)}
+.logo img{width:28px;height:28px}
+.links{display:none;gap:18px;font-size:14px}
+.links a{color:var(--mute)}.links a.on{color:var(--red)}
+main{max-width:960px;margin:0 auto;padding:16px;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+h1{font-size:22px;margin:4px 0 14px}h2{font-size:16px;margin:22px 0 10px}
+.mute{color:var(--mute);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(150,11,23,.05);margin-bottom:12px}
+.hero{background:linear-gradient(135deg,var(--red),var(--red-d));color:#fff;border:0}
+.hero .big{font-size:34px;font-weight:800;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+.hero .row span{opacity:.85;font-size:13px}.hero .row b{display:block;font-size:17px;opacity:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.grid .card{margin:0}.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.stat span{color:var(--mute);font-size:12px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar{height:8px;background:var(--red-l);border-radius:9px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--red);transition:width .4s}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--red);background:var(--red);color:#fff;border-radius:12px;padding:12px 18px;cursor:pointer;display:inline-block;text-align:center;transition:.15s}
+button:hover,.btn:hover{background:var(--red-d)}button:active{transform:scale(.98)}button:disabled{opacity:.45;cursor:default}
+.ghost{background:#fff;color:var(--red)}.ghost:hover{background:var(--red-l)}
+.sm{padding:6px 11px;font-size:13px;border-radius:9px}
+.full{width:100%}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:12px;border:1px solid #e3d3d5;border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);border-color:transparent}
+input[type=checkbox]{width:auto;margin-right:8px}
+form button[type=submit]{margin-top:16px}
+.auth{max-width:420px;margin:20px auto}.auth p{margin-top:12px;text-align:center}
+.list{padding:2px 16px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item>div{min-width:0;overflow-wrap:anywhere}.right{text-align:right;flex:none}
+.pos{color:#111;font-weight:700}.neg{color:var(--red);font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid var(--red);color:var(--red);background:#fff}
+.tag.paid,.tag.published,.tag.rewarded,.tag.active{background:var(--red);color:#fff}
+.tag.rejected,.tag.suspended,.tag.paused,.tag.draft{border-color:#bba9ab;color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:22px 8px}
+.notice{background:var(--red-l);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+.ads{display:grid;gap:12px}.ads .card{margin:0;display:flex;flex-direction:column;gap:8px}
+.thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--red-l)}
+.reward{font-size:19px;font-weight:800;color:var(--red)}
+.overlay{position:fixed;inset:0;background:#fff;z-index:20;overflow:auto;padding:16px;animation:in .2s}
+.overlay>div{max-width:640px;margin:0 auto}
+.overlay img.media,.overlay video.media{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#140a0b}
+.count{font-size:15px;font-weight:700;margin:12px 0 0}
+.player{width:100%;max-width:360px;margin:14px auto;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#140a0b}
+.player iframe{width:100%;height:100%;border:0}
+.error{color:var(--red);font-weight:600;margin-top:10px}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;max-width:420px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;z-index:40;opacity:0;pointer-events:none;transition:.25s;text-align:center}
+#toast.show{opacity:1}#toast.bad{background:var(--red-d)}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);padding:4px 0}
+nav.bottom a.on{color:var(--red)}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}.tabs button{flex:none}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ads{grid-template-columns:repeat(2,1fr)}.links{display:flex}nav.bottom{display:none}body{padding-bottom:24px}#toast{bottom:24px}}
+@media(min-width:1000px){.ads{grid-template-columns:repeat(3,1fr)}}
+nav.bottom{padding-left:0;padding-right:0}nav.bottom a{min-width:0;font-size:10px;white-space:nowrap}
+[hidden]{display:none!important}
+.overlay video.media{pointer-events:none}
+</style>
+</head>
+<body>
+<noscript>Please turn on JavaScript to use ADPAY.</noscript>
+<script>
+'use strict';
+const ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d0101f'/%3E%3Cpath d='M9 24 16 7l7 17h-4l-3-8-3 8z' fill='%23fff'/%3E%3C/svg%3E";
+
+/* [B] SHARED HELPERS */
+function sharedScreenCode() {
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const naira = k => (k < 0 ? '-' : '') + '₦' + (Math.abs(k) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const when = t => new Date(t).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' });
+async function api(path, method = 'GET', body) {
+  const raw = body instanceof Blob;
+  let r;
+  try {
+    r = await fetch('/api' + path, { method, headers: { 'X-Adpay': '1', ...(body && { 'Content-Type': raw ? body.type : 'application/json' }) }, body: body && (raw ? body : JSON.stringify(body)) });
+  } catch { throw new Error('No connection. Check your internet and try again.'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: r.status });
+  return data;
+}
+function toast(msg, bad) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 3800);
+}
+// Submit handler that disables the button while working and shows errors.
+function onSubmit(form, fn) {
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('[type=submit]', form); b.disabled = true;
+    try { await fn(Object.fromEntries(new FormData(form)), form); } catch (err) { toast(err.message, true); }
+    b.disabled = false;
+  });
+}
+const txList = items => items.length ? '<div class="card list">' + items.map(t => `<div class="item"><div><b>${esc(t.note)}</b><div class="mute">${esc(t.type.replace(/_/g, ' '))} · ${when(t.created)}</div></div><div class="right ${t.amount < 0 ? 'neg' : 'pos'}">${t.amount > 0 ? '+' : ''}${naira(t.amount)}</div></div>`).join('') + '</div>' : '<div class="card empty">No transactions yet.</div>';
+return { $, esc, naira, when, api, toast, onSubmit, txList };
+}
+
+/* [C] USER DASHBOARD */
+function userDashboard(shared) {
+const { $, esc, naira, when, api, toast, onSubmit, txList } = shared;
+let cfg, me, cleanup = null;
+const view = $('#view');
+const icon = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const PAGES = [
+  ['dashboard', 'Home', 'Home', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'],
+  ['ads', 'Watch Ads', 'Ads', 'M3 6h18v12H3zM10 9l5 3-5 3z'],
+  ['tiktok', 'TikTok Videos', 'TikTok', 'M10 16a3 3 0 1 1-3-3h3zm0 0V4c1 3 3 5 6 5'],
+  ['referrals', 'Referrals', 'Refer', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.500 2.700-6 6-6s6 2.500 6 6M18 8v6M15 11h6'],
+  ['withdraw', 'Withdraw', 'Withdraw', 'M3 7h18v12H3zM3 11h18M7 15h3'],
+  ['history', 'Transaction History', 'History', 'M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
+  ['profile', 'Profile', 'Profile', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6']
+];
+function chrome(page) {
+  $('#brand').textContent = cfg.site_name;
+  $('#links').innerHTML = me ? PAGES.map(p => `<a href="#/${p[0]}" class="${p[0] === page ? 'on' : ''}">${p[1]}</a>`).join('') : '';
+  $('#nav').hidden = !me;
+  $('#nav').innerHTML = PAGES.filter(p => p[3]).map(p => `<a href="#/${p[0]}" class="${p[0] === page ? 'on' : ''}">${icon(p[3])}${p[2]}</a>`).join('');
+}
+const authCard = (title, fields, button, foot) => `<div class="auth card"><h1>${title}</h1><form>${fields}<button type="submit" class="full">${button}</button></form>${foot}</div>`;
+const field = (label, name, type = 'text', extra = '') => `<label>${label}</label><input name="${name}" type="${type}" ${extra} required>`;
+const go = h => { if (location.hash === h) render(); else location.hash = h; };
+
+// A video's required time is stored 1 second short of its length, so add it back for display.
+const mins = ad => { const s = ad.duration + (ad.media_type === 'video' ? 1 : 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} mins`; };
+const screens = {
+  login() {
+    view.innerHTML = authCard('Log in', field('Email', 'email', 'email', 'autocomplete="email"') + field('Password', 'password', 'password', 'autocomplete="current-password"'), 'Log in', '<p><a href="#/forgot">Forgot password?</a></p><p>New here? <a href="#/register">Create account</a></p>');
+    onSubmit($('form'), async d => { await api('/login', 'POST', d); go('#/dashboard'); });
+  },
+  register(args) {
+    view.innerHTML = authCard('Create account', field('Full name', 'name', 'text', 'autocomplete="name"') + field('Email', 'email', 'email', 'autocomplete="email"') + field('Password (8+ characters)', 'password', 'password', 'minlength="8" autocomplete="new-password"') +
+      `<label>Referral code (optional)</label><input name="ref" value="${esc(args.get('ref') || '')}">`, 'Create account',
+      `<p class="mute">Rewards are paid only for advertisements you complete. Each ad pays once. Minimum withdrawal is ${naira(cfg.min_withdrawal)}; withdrawals are reviewed and paid manually. Accounts that cheat may be suspended.</p><p>Have an account? <a href="#/login">Log in</a></p>`);
+    onSubmit($('form'), async d => { await api('/register', 'POST', d); go('#/dashboard'); });
+  },
+  forgot() {
+    view.innerHTML = authCard('Forgot password', field('Email', 'email', 'email'), 'Send reset link',
+      `${cfg.email_reset ? '' : `<p class="notice">Email reset is not set up yet. Contact support${cfg.support_contact ? ': ' + esc(cfg.support_contact) : ''} to get a reset link.</p>`}<p><a href="#/login">Back to log in</a></p>`);
+    if (!cfg.email_reset) $('[type=submit]').disabled = true;
+    onSubmit($('form'), async d => { await api('/forgot', 'POST', d); toast('If that email has an account, a reset link is on its way.'); });
+  },
+  reset(args) {
+    view.innerHTML = authCard('Set a new password', field('New password', 'password', 'password', 'minlength="8"'), 'Save password', '<p><a href="#/login">Back to log in</a></p>');
+    onSubmit($('form'), async d => { await api('/reset', 'POST', { ...d, token: args.get('token') }); toast('Password changed. Log in.'); me = null; go('#/login'); });
+  },
+  dashboard() {
+    const s = me.summary, pct = Math.min(100, 100 * s.today_count / s.daily_goal);
+    view.innerHTML = `${cfg.announcement ? `<div class="notice">${esc(cfg.announcement)}</div>` : ''}
+    <div class="card hero"><span>Total balance</span><div class="big">${naira(s.total_balance)}</div>
+      <div class="row"><span>Available<b>${naira(s.available)}</b></span><span>Held for withdrawal<b>${naira(s.held)}</b></span></div></div>
+    <div class="grid">${[['Total earnings', naira(s.total_earnings)], ['Ads completed', s.ads_completed], ['Referral earnings', naira(s.referral_earnings)], ['Earned today', naira(s.today_earned)]].map(x => `<div class="card stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+    <div class="card"><div class="row"><b>Daily progress</b><span class="mute">${s.today_count} of ${s.daily_goal} ads</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="row"><a class="btn full" href="#/ads">Watch Ads</a></div>
+    <div class="row"><h2>Recent transactions</h2><a href="#/history">View all</a></div>${txList(s.recent)}`;
+  },
+  async ads() {
+    const d = await api('/ads'), limited = d.today_count >= d.daily_limit;
+    view.innerHTML = `<h1>Watch &amp; Earn</h1><p class="mute">Watch each video to the end, then claim. Each ad pays once. Today: ${d.today_count} of ${d.daily_limit}.</p>
+    ${d.ads.length ? `<div class="ads">${d.ads.map(a => `<div class="card"><div class="row"><span class="reward">${mins(a)} / ${naira(a.reward)}</span><button data-id="${a.id}" ${limited ? 'disabled' : ''}>Watch</button></div></div>`).join('')}</div>` : '<div class="card empty">No videos are available right now. Check back later.</div>'}
+    <h2>Completed advertisements</h2>${d.history.length ? `<div class="card list">${d.history.map(h => `<div class="item"><div><b>${esc(h.title)}</b><div class="mute">${when(h.created)}</div></div><div class="right pos">+${naira(h.reward)}</div></div>`).join('')}</div>` : '<div class="card empty">Nothing completed yet.</div>'}`;
+    view.querySelectorAll('[data-id]').forEach(b => b.onclick = () => watch(b.dataset.id).catch(e => toast(e.message, true)));
+  },
+  tiktok() {
+    view.innerHTML = `<h1>Watch TikTok</h1>${cfg.tiktok_enabled ? `<div class="card"><form><label>TikTok video link</label><input name="url" placeholder="https://www.tiktok.com/@name/video/... or https://vm.tiktok.com/..." required><button type="submit" class="full">LOAD VIDEO</button></form><p class="mute" style="margin-top:8px">Videos play here. Watching TikTok videos does not earn rewards.</p></div><div id="out"></div>` : '<div class="card empty">TikTok videos are turned off at the moment.</div>'}`;
+    if (!cfg.tiktok_enabled) return;
+    const out = $('#out');
+    const onMsg = e => {
+      if (e.origin !== 'https://www.tiktok.com' || e.source !== $('iframe', out)?.contentWindow) return;
+      if (e.data?.type === 'onPlayerError' || e.data?.type === 'onError') out.innerHTML = '<p class="error">This video cannot be played. It may be private, deleted or not allowed to be embedded.</p>';
+    };
+    addEventListener('message', onMsg);
+    cleanup = () => removeEventListener('message', onMsg);
+    onSubmit($('form'), async d => {
+      out.innerHTML = '<p class="mute">Loading…</p>';
+      try {
+        const v = await api('/tiktok', 'POST', d);
+        // The sandbox omits popups and top navigation, so the player cannot send the viewer to TikTok.
+        out.innerHTML = `<div class="player"><iframe title="TikTok video" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen src="https://www.tiktok.com/player/v1/${encodeURIComponent(v.id)}?controls=1&progress_bar=1&play_button=1&volume_control=1&fullscreen_button=1&rel=0&autoplay=${cfg.tiktok_autoplay ? 1 : 0}"></iframe></div>${v.title ? `<p class="mute" style="text-align:center">${esc(v.title)}</p>` : ''}`;
+      } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+    });
+  },
+  async referrals() {
+    const r = await api('/referrals');
+    view.innerHTML = `<h1>Referrals</h1><div class="card"><b>Your referral link</b><input id="link" readonly value="${esc(r.link)}" style="margin:8px 0"><button id="copy" class="full">Copy link</button>
+    <p class="mute" style="margin-top:8px">You earn ${naira(cfg.referral_reward)} when someone you invite completes ${cfg.referral_required_ads} advertisement(s). No self-referrals or fake accounts.</p></div>
+    <div class="grid">${[['Total invited', r.invited], ['Valid referrals', r.valid], ['Referral rewards', naira(r.earned)]].map(x => `<div class="card stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+    <h2>Referral history</h2>${r.items.length ? `<div class="card list">${r.items.map(i => `<div class="item"><div><b>${esc(i.name)}</b><div class="mute">${when(i.created)}</div></div><div class="right"><span class="tag ${i.status}">${i.status}</span><div>${i.reward ? naira(i.reward) : ''}</div></div></div>`).join('')}</div>` : '<div class="card empty">No one has joined with your link yet.</div>'}`;
+    $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(r.link); } catch { $('#link').select(); document.execCommand('copy'); } toast('Link copied'); };
+  },
+  async withdraw() {
+    const w = await api('/withdrawals'), s = me.summary;
+    view.innerHTML = `<h1>Withdraw</h1><div class="card hero"><span>Available balance</span><div class="big">${naira(s.available)}</div></div>
+    <div class="card"><p class="mute">Minimum ${naira(cfg.min_withdrawal)}. One pending request at a time. The amount is held while we review it and returned if rejected. Payments are made manually by bank transfer. Check your details carefully.</p>
+    <form><label>Bank</label><select name="bank" required><option value="">Select bank</option>${cfg.banks.map(b => `<option>${esc(b)}</option>`).join('')}</select>
+    ${field('Account number (10 digits)', 'account_number', 'text', 'inputmode="numeric" pattern="\\d{10}" maxlength="10"')}${field('Account name', 'account_name')}
+    ${field('Amount (₦)', 'amount', 'number', `min="${cfg.min_withdrawal / 100}" step="0.01"`)}<button type="submit" class="full">Submit request</button></form></div>
+    <h2>Withdrawal history</h2>${w.items.length ? `<div class="card list">${w.items.map(i => `<div class="item"><div><b>${naira(i.amount)}</b><div class="mute">${esc(i.bank)} · ${esc(i.account_number)}<br>${when(i.created)}${i.note ? '<br>Note: ' + esc(i.note) : ''}</div></div><div class="right"><span class="tag ${i.status}">${i.status}</span></div></div>`).join('')}</div>` : '<div class="card empty">No withdrawals yet.</div>'}`;
+    onSubmit($('form'), async d => { await api('/withdrawals', 'POST', d); toast('Withdrawal request submitted'); await render(); });
+  },
+  async history() { view.innerHTML = `<h1>Transaction History</h1>${txList((await api('/transactions')).items)}`; },
+  profile() {
+    const p = me.profile;
+    view.innerHTML = `<h1>Profile</h1><div class="card"><b>${esc(p.name)}</b><div class="mute">Account ID: ${esc(p.account_id)}<br>${esc(p.email)}<br>Joined ${when(p.created)}</div></div>
+    <div class="card"><h2 style="margin-top:0">Edit details</h2><form id="f1">${field('Full name', 'name', 'text', `value="${esc(p.name)}"`)}<label>Phone</label><input name="phone" value="${esc(p.phone)}" inputmode="tel"><button type="submit">Save</button></form></div>
+    <div class="card"><h2 style="margin-top:0">Change password</h2><form id="f2">${field('Current password', 'current', 'password')}${field('New password', 'password', 'password', 'minlength="8"')}<button type="submit">Change password</button></form></div>
+    <p class="row"><a href="#/history">Transaction History</a><button class="ghost" id="out">Log out</button></p>${cfg.support_contact ? `<p class="mute">Support: ${esc(cfg.support_contact)}</p>` : ''}`;
+    onSubmit($('#f1'), async d => { await api('/profile', 'PUT', d); toast('Profile saved'); await render(); });
+    onSubmit($('#f2'), async (d, f) => { await api('/password', 'PUT', d); f.reset(); toast('Password changed'); });
+    $('#out').onclick = async () => { await api('/logout', 'POST'); me = null; go('#/login'); };
+  }
+};
+
+// Locks the screen: nothing else can be pressed until the advertisement has completely finished.
+async function watch(id) {
+  const { view_id, ad } = await api(`/ads/${id}/start`, 'POST');
+  const isVideo = ad.media_type === 'video';
+  const o = document.createElement('div');
+  o.className = 'overlay';
+  o.innerHTML = `<div><p class="mute" style="margin-bottom:10px">${mins(ad)} / ${naira(ad.reward)}</p>
+  ${isVideo ? `<video class="media" src="${ad.media}" playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>` : `<img class="media" src="${ad.media}" alt="">`}
+  <div class="count" id="count">Please watch to the end.</div><div class="bar"><i id="fill" style="width:0"></i></div>
+  <button class="full" id="play" style="margin-top:14px" hidden>Tap to play</button>
+  <div id="end" hidden><button class="full" id="claim" style="margin-top:14px">Claim ${naira(ad.reward)}</button>${ad.url ? `<p style="margin-top:12px;text-align:center"><a href="${esc(ad.url)}" target="_blank" rel="noopener noreferrer">Visit advertiser</a></p>` : ''}</div>
+  <button class="ghost full" id="close" style="margin-top:10px" hidden>Close</button></div>`;
+  document.body.append(o);
+  document.body.style.overflow = 'hidden';
+  const video = $('video', o), img = $('img', o), play = $('#play', o);
+  let busy = false, stopped = false, ended = !isVideo, code = null;
+  const playing = () => !document.hidden && (video ? !video.paused && !video.ended && video.readyState > 2 : img.complete && img.naturalWidth > 0);
+  async function beat() {
+    if (busy || stopped) return; busy = true;
+    try {
+      const r = await api(`/views/${view_id}/beat`, 'POST', { playing: playing() });
+      $('#fill', o).style.width = (video && video.duration ? 100 * video.currentTime / video.duration : 100 - r.remaining_ms / (ad.duration * 10)) + '%';
+      if (r.check) code = r.check;
+      if (ended && r.remaining_ms <= 0 && code) {
+        stopped = true; play.hidden = true; $('#end', o).hidden = false; $('#close', o).hidden = false;
+        $('#count', o).textContent = 'Completed. Claim your reward.';
+      } else if (video && video.ended) {
+        // The server did not receive enough watching time (for example a weak network).
+        play.textContent = 'Watch again'; play.hidden = false;
+        $('#count', o).textContent = 'Not fully recorded. Check your network and watch again.';
+      }
+    } catch (e) { stopped = true; toast(e.message, true); $('#close', o).hidden = false; }
+    busy = false;
+  }
+  const timer = setInterval(beat, 1000);
+  const onVis = () => { if (document.hidden) video?.pause(); beat(); };
+  document.addEventListener('visibilitychange', onVis);
+  const close = () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVis); document.body.style.overflow = ''; video?.pause(); o.remove(); cleanup = null; };
+  cleanup = close;
+  if (video) {
+    const start = () => video.play().catch(() => { play.hidden = false; });
+    play.onclick = start;
+    video.onplay = () => { play.hidden = true; $('#count', o).textContent = 'Please watch to the end.'; beat(); };
+    video.onpause = () => { if (!video.ended) { play.textContent = 'Tap to continue'; play.hidden = false; } beat(); };
+    video.onended = () => { ended = true; beat(); };
+    video.onratechange = () => { if (video.playbackRate !== 1) video.playbackRate = 1; };
+    video.onerror = () => { stopped = true; toast('This video could not be played.', true); $('#close', o).hidden = false; };
+    start();
+  } else img.onload = beat;
+  $('#close', o).onclick = () => { close(); render(); };
+  $('#claim', o).onclick = async e => {
+    e.target.disabled = true;
+    try {
+      await api(`/views/${view_id}/confirm`, 'POST', { code });
+      const r = await api(`/views/${view_id}/claim`, 'POST');
+      toast(`${naira(r.reward)} added to your balance`); close(); await render();
+    } catch (err) { toast(err.message, true); e.target.disabled = false; }
+  };
+  beat();
+}
+
+let seq = 0;
+async function render() {
+  const mine = ++seq;
+  cleanup?.(); cleanup = null;
+  const [page, query] = (location.hash.slice(2) || 'dashboard').split('?');
+  const args = new URLSearchParams(query);
+  const open = ['login', 'register', 'forgot', 'reset'];
+  try {
+    cfg = await api('/config');
+    try { me = await api('/me'); } catch (e) { if (e.status !== 401) throw e; me = null; }
+    if (mine !== seq) return;
+    if (!me && !open.includes(page)) return go('#/login');
+    if (me && open.includes(page) && page !== 'reset') return go('#/dashboard');
+    const name = Object.hasOwn(screens, page) ? page : 'dashboard';
+    chrome(name);
+    await screens[name](args);
+  } catch (e) {
+    view.innerHTML = `<div class="card empty">${esc(e.message)}<br><br><button id="retry">Try again</button></div>`;
+    $('#retry').onclick = render;
+  }
+}
+addEventListener('hashchange', () => { scrollTo(0, 0); render(); });
+render();
+}
+
+/* [D] ADMIN DASHBOARD */
+function adminDashboard(shared) {
+const { $, esc, naira, when, api, toast, onSubmit, txList } = shared;
+const view = $('#view');
+let tab = 'overview';
+const TABS = { overview: 'Overview', ads: 'Advertisements', users: 'Users', withdrawals: 'Withdrawals', referrals: 'Referrals', transactions: 'Transactions', settings: 'Settings' };
+const act = fn => async e => { const b = e.currentTarget; b.disabled = true; try { await fn(b); } catch (err) { toast(err.message, true); } b.disabled = false; };
+const shell = html => { view.innerHTML = `<div class="tabs">${Object.entries(TABS).map(([k, v]) => `<button class="sm ${k === tab ? '' : 'ghost'}" data-tab="${k}">${v}</button>`).join('')}</div>${html}`; view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; show(); }); };
+const on = (sel, fn) => view.querySelectorAll(sel).forEach(b => b.onclick = act(fn));
+const input = (label, name, value = '', type = 'text', extra = '') => `<label>${label}</label><input name="${name}" type="${type}" value="${esc(value)}" ${extra}>`;
+
+function login() {
+  $('#logout').hidden = true;
+  view.innerHTML = `<div class="auth card"><h1>Admin log in</h1><form><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required><button type="submit" class="full">Log in</button></form></div>`;
+  onSubmit($('form'), async d => { await api('/admin/login', 'POST', d); tab = 'overview'; await show(); });
+}
+
+const screens = {
+  async overview() {
+    const o = await api('/admin/overview');
+    const wd = x => `${x.count} · ${naira(x.total)}`;
+    shell(`<div class="grid">${[['Registered users', o.users], ['Active users (7 days)', o.active_users], ['Total advertisements', o.total_ads], ['Published ads', o.published_ads], ['Total earnings distributed', naira(o.distributed)], ['Ad completions', o.completions], ['Pending withdrawals', wd(o.pending)], ['Approved withdrawals', wd(o.approved)], ['Paid withdrawals', wd(o.paid)], ['Total owed to users', naira(o.owed)]].map(x => `<div class="card stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div><div class="notice">Make sure the money you receive from advertisers covers "Total owed to users".</div><button class="ghost" id="bk">Back up database now</button>`);
+    on('#bk', async () => { const r = await api('/admin/backup', 'POST', {}); toast('Saved on the server: ' + r.file); });
+  },
+  async ads() {
+    const { items } = await api('/admin/ads');
+    shell(`<button id="new">New advertisement</button><div style="height:12px"></div>${items.length ? `<div class="ads">${items.map(a => `<div class="card">${a.media_type === 'image' ? `<img class="thumb" src="${a.media}" alt="">` : `<video class="thumb" src="${a.media}" controls preload="metadata" playsinline></video>`}
+      <div class="row"><b>${esc(a.title)}</b><span class="tag ${a.status}">${a.status}</span></div><span class="mute">${naira(a.reward)} · ${a.duration}s · Views: ${a.views} · Completed: ${a.completed}${a.max_completions ? ' of ' + a.max_completions : ''}</span>
+      <div class="actions"><button class="sm ghost" data-edit="${a.id}">Edit</button><button class="sm" data-st="${a.id}" data-to="${a.status === 'published' ? 'paused' : 'published'}">${a.status === 'published' ? 'Pause' : 'Publish'}</button><button class="sm ghost" data-del="${a.id}">Delete</button></div></div>`).join('')}</div>` : '<div class="card empty">No advertisements yet.</div>'}`);
+    $('#new').onclick = () => adForm().catch(e => toast(e.message, true));
+    on('[data-edit]', b => adForm(items.find(a => a.id == b.dataset.edit)));
+    on('[data-st]', async b => { await api(`/admin/ads/${b.dataset.st}/status`, 'POST', { status: b.dataset.to }); await show(); });
+    on('[data-del]', async b => { if (!confirm('Delete this advertisement? Past rewards stay in the records.')) return; await api('/admin/ads/' + b.dataset.del, 'DELETE'); await show(); });
+  },
+  async users(q = '') {
+    const { items } = await api('/admin/users?q=' + encodeURIComponent(q));
+    shell(`<form class="card"><input name="q" placeholder="Search name, email or account ID" value="${esc(q)}"><button type="submit">Search</button></form>
+    ${items.length ? `<div class="card list">${items.map(u => `<div class="item"><div><b>${esc(u.name)}</b><div class="mute">${esc(u.account_id)} · ${esc(u.email)}${u.same_ip > 1 ? `<br>${u.same_ip} accounts share this sign-up network` : ''}</div><div class="actions"><button class="sm ghost" data-open="${u.id}">View</button></div></div><div class="right"><b>${naira(u.balance)}</b><br><span class="tag ${u.status}">${u.status}</span></div></div>`).join('')}</div>` : '<div class="card empty">No users found.</div>'}`);
+    onSubmit($('form'), d => screens.users(d.q));
+    on('[data-open]', b => userView(b.dataset.open));
+  },
+  async withdrawals() {
+    const { items } = await api('/admin/withdrawals');
+    const row = w => `<div class="item"><div><b>${naira(w.amount)}</b> <span class="tag ${w.status}">${w.status}</span><div class="mute">${esc(w.name)} (${esc(w.account_id)})${w.user_status === 'suspended' ? ' SUSPENDED' : ''}<br>${esc(w.bank)} · ${esc(w.account_number)} · ${esc(w.account_name)}<br>Requested ${when(w.created)}${w.payment_ref ? '<br>Transfer ref: ' + esc(w.payment_ref) : ''}${w.note ? '<br>Note: ' + esc(w.note) : ''}</div>
+      <div class="actions">${w.status === 'pending' ? `<button class="sm" data-w="${w.id}" data-to="approved">Approve</button>` : ''}${w.status === 'approved' ? `<button class="sm" data-w="${w.id}" data-to="paid">Mark as paid</button>` : ''}${['pending', 'approved'].includes(w.status) ? `<button class="sm ghost" data-w="${w.id}" data-to="rejected">Reject</button>` : ''}</div></div></div>`;
+    const group = (title, list) => `<h2>${title}</h2>${list.length ? `<div class="card list">${list.map(row).join('')}</div>` : '<div class="card empty">None.</div>'}`;
+    shell(group('To process', items.filter(w => ['pending', 'approved'].includes(w.status))) + group('Payment history', items.filter(w => ['paid', 'rejected'].includes(w.status))));
+    on('[data-w]', async b => {
+      const status = b.dataset.to, body = { status };
+      if (status === 'paid') { body.payment_ref = prompt('Send the money from your bank first. Then enter the transfer reference:'); if (!body.payment_ref) return; }
+      if (status === 'rejected') { const n = prompt('Reason shown to the user:'); if (n === null) return; body.note = n; }
+      await api('/admin/withdrawals/' + b.dataset.w, 'POST', body); toast('Withdrawal ' + status); await show();
+    });
+  },
+  async referrals() {
+    const { items } = await api('/admin/referrals');
+    shell(items.length ? `<div class="card list">${items.map(i => `<div class="item"><div><b>${esc(i.referrer)}</b> invited <b>${esc(i.referred)}</b><div class="mute">${esc(i.referred_email)} · ${when(i.created)}${i.status === 'held' ? '<br>Held: shares a network with the referrer or another referral.' : ''}</div>
+      ${i.status === 'held' ? `<div class="actions"><button class="sm" data-r="${i.id}" data-ok="1">Approve</button><button class="sm ghost" data-r="${i.id}">Reject</button></div>` : ''}</div><div class="right"><span class="tag ${i.status}">${i.status}</span><div>${i.reward ? naira(i.reward) : ''}</div></div></div>`).join('')}</div>` : '<div class="card empty">No referrals yet.</div>');
+    on('[data-r]', async b => { await api('/admin/referrals/' + b.dataset.r, 'POST', { approve: b.dataset.ok === '1' }); await show(); });
+  },
+  async transactions() {
+    const { items } = await api('/admin/transactions');
+    shell(txList(items.map(t => ({ ...t, note: `${t.name} (${t.account_id}): ${t.note}` }))));
+  },
+  async settings() {
+    const s = await api('/admin/settings');
+    const check = (label, k) => `<label><input type="checkbox" name="${k}" ${s[k] === '1' ? 'checked' : ''}>${label}</label>`;
+    shell(`<form id="s" class="card">${input('Website name', 'site_name', s.site_name)}${input('Announcement on dashboard', 'announcement', s.announcement)}${input('Support contact', 'support_contact', s.support_contact)}
+      ${input('Minimum withdrawal (₦)', 'min_withdrawal', s.min_withdrawal / 100, 'number', 'step="0.01"')}${input('Default reward for new ads (₦)', 'default_reward', s.default_reward / 100, 'number', 'step="0.01"')}
+      ${input('Referral reward (₦)', 'referral_reward', s.referral_reward / 100, 'number', 'step="0.01"')}${input('Ads an invited user must complete', 'referral_required_ads', s.referral_required_ads, 'number')}
+      ${input('Daily goal (ads)', 'daily_goal', s.daily_goal, 'number')}${input('Daily limit per user (ads)', 'daily_limit', s.daily_limit, 'number')}
+      ${check('Allow new registrations', 'registrations_open')}${check('TikTok videos enabled', 'tiktok_enabled')}${check('TikTok autoplay', 'tiktok_autoplay')}<button type="submit" class="full">Save settings</button></form>
+      <form id="r" class="card"><h2 style="margin-top:0">Change all advertisement rewards</h2>${input('New reward for every ad (₦)', 'reward', '', 'number', 'step="0.01" required')}<button type="submit">Apply to all ads</button></form>`);
+    onSubmit($('#s'), async (d, f) => { f.querySelectorAll('[type=checkbox]').forEach(c => d[c.name] = c.checked); await api('/admin/settings', 'PUT', d); toast('Settings saved'); });
+    onSubmit($('#r'), async d => { const r = await api('/admin/rewards', 'POST', d); toast(`Updated ${r.updated} advertisement(s)`); });
+  }
+};
+
+async function adForm(ad) {
+  const s = await api('/admin/settings');
+  const a = ad || { title: '', description: '', url: '', media: '', reward: +s.default_reward, duration: 15, max_completions: 0, status: 'published' };
+  shell(`<form class="card"><h1>${ad ? 'Edit' : 'New'} advertisement</h1>
+    <label>Image (up to 8 MB) or video (MP4/WebM, up to 60 MB)</label><input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" ${ad ? '' : 'required'}>${a.media ? `<p class="mute">Leave empty to keep the current file.</p>` : ''}
+    ${input('Title', 'title', a.title, 'text', 'required')}<label>Description</label><textarea name="description" rows="3">${esc(a.description)}</textarea>
+    ${input('Destination URL (optional)', 'url', a.url, 'url')}${input('Reward (₦)', 'reward', a.reward / 100, 'number', 'step="0.01" required')}${input('Viewing duration in seconds (filled from your video)', 'duration', a.duration, 'number', 'min="3" max="3600" required')}
+    ${input('Maximum completions (0 = no limit)', 'max_completions', a.max_completions, 'number', 'min="0"')}
+    <label>Status</label><select name="status">${['published', 'draft', 'paused'].map(x => `<option ${x === a.status ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <div class="row"><button type="submit">Save advertisement</button><button type="button" class="ghost" id="cancel" style="margin-top:16px">Cancel</button></div></form>`);
+  $('#cancel').onclick = show;
+  $('#file').onchange = () => {
+    const file = $('#file').files[0], box = $('[name=duration]');
+    box.readOnly = false;
+    if (!file?.type.startsWith('video/')) return;
+    const probe = document.createElement('video'), src = URL.createObjectURL(file);
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => {
+      // One second less than the length, so normal network delay does not block the reward.
+      if (Number.isFinite(probe.duration)) { box.value = Math.max(3, Math.floor(probe.duration) - 1); box.readOnly = true; }
+    };
+    probe.onerror = () => toast('Could not read the video length. Enter it in seconds.', true);
+    probe.src = src;
+  };
+  onSubmit($('form'), async d => {
+    const file = $('#file').files[0];
+    d.media = a.media;
+    if (file) { toast('Uploading…'); d.media = (await api('/admin/upload', 'POST', file)).media; }
+    await api(ad ? '/admin/ads/' + ad.id : '/admin/ads', ad ? 'PUT' : 'POST', d);
+    toast('Advertisement saved'); await show();
+  });
+}
+
+async function userView(id) {
+  const { user: u, summary: s, transactions } = await api('/admin/users/' + id);
+  shell(`<div class="card"><h1>${esc(u.name)}</h1><div class="mute">${esc(u.account_id)} · ${esc(u.email)} ${esc(u.phone)}</div><p>Available <b>${naira(s.available)}</b> · Earned <b>${naira(s.total_earnings)}</b> · Ads <b>${s.ads_completed}</b></p>
+    <div class="actions"><button class="sm" id="st">${u.status === 'active' ? 'Suspend account' : 'Reactivate account'}</button><button class="sm ghost" id="rl">Create password reset link</button></div><input id="link" readonly hidden style="margin-top:8px"></div>
+    <form class="card"><h2 style="margin-top:0">Adjust balance</h2>${input('Amount (₦, use - to deduct)', 'amount', '', 'text', 'required')}${input('Reason (user can see this)', 'note', '', 'text', 'required')}<button type="submit">Record adjustment</button></form>
+    <h2>Transaction history</h2>${txList(transactions)}`);
+  $('#st').onclick = act(async () => { await api(`/admin/users/${id}/status`, 'POST', { status: u.status === 'active' ? 'suspended' : 'active' }); await userView(id); });
+  $('#rl').onclick = act(async () => { const r = await api(`/admin/users/${id}/reset-link`, 'POST', {}); const i = $('#link'); i.hidden = false; i.value = r.link; i.select(); toast('Send this only to the account owner. Valid for 1 hour.'); });
+  onSubmit($('form'), async d => { await api(`/admin/users/${id}/adjust`, 'POST', d); toast('Balance updated'); await userView(id); });
+}
+
+async function show() {
+  try { await screens[tab](); $('#logout').hidden = false; }
+  catch (e) { if (e.status === 401) login(); else toast(e.message, true); }
+}
+$('#logout').onclick = async () => { await api('/admin/logout', 'POST'); login(); };
+show();
+}
+
+/* [E] START-UP */
+const isAdmin = () => location.pathname === '/admin' || location.hash.startsWith('#/admin');
+const logo = name => `<img src="${ICON}" alt=""><span id="brand">${name}</span>`;
+(function start() {
+  const admin = isAdmin();
+  document.body.innerHTML = (admin
+    ? `<header class="top"><span class="logo">${logo('ADPAY Admin')}</span><button class="ghost sm" id="logout" hidden>Log out</button></header><main id="view"></main>`
+    : `<header class="top"><a class="logo" href="#/dashboard">${logo('ADPAY')}</a><div class="links" id="links"></div></header><main id="view"></main><nav class="bottom" id="nav" hidden></nav>`)
+    + '<div id="toast" role="status"></div>';
+  if (admin) document.body.style.paddingBottom = '24px';
+  if (location.protocol === 'file:') {
+    document.getElementById('view').innerHTML = '<div class="card"><h1>Server needed</h1><p>This page cannot work on its own. Put adpay.html beside adpay.js on your host, then open your website address.</p></div>';
+    return;
+  }
+  addEventListener('hashchange', () => { if (isAdmin() !== admin) location.reload(); });
+  (admin ? adminDashboard : userDashboard)(sharedScreenCode());
+})();
+</script>
+</body>
+</html>
